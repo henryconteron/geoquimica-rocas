@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Geoquímica de rocas ígneas: pegas o subes tus análisis y obtienes el diagrama TAS con el nombre IUGS, AFM, K2O–SiO2, Harker, Shand, tierras raras y multielementos normalizados y la norma CIPW, con figuras exportables.">
+  <title>Geoquímica de rocas</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cab-fila">
+      <svg class="logo" viewBox="0 0 64 48" aria-hidden="true">
+        <rect class="l-c3" x="0" y="38" width="64" height="10"/>
+        <polygon class="l-c2" points="6,38 20,10 34,38"/>
+        <polygon class="l-c1" points="28,38 44,18 60,38"/>
+        <path class="l-falla" d="M2 34 L62 6" fill="none" stroke-dasharray="3 3"/>
+      </svg>
+      <div class="cab-texto">
+        <h1>Geoquímica de rocas</h1>
+        <p class="sub">Pegas o subes tus análisis (óxidos mayores y elementos traza) y la página da el nombre IUGS de cada roca, los diagramas TAS, AFM, K<sub>2</sub>O–SiO<sub>2</sub>, Harker y de Shand, las tierras raras y los multielementos normalizados y la norma CIPW, con figuras listas para publicar.</p>
+      </div>
+      <details class="menu-informe">
+        <summary>Exportar</summary>
+        <div class="menu">
+          <button id="x-csv" type="button">Resultados por muestra (CSV)</button>
+          <button id="x-norma" type="button">Norma CIPW (CSV)</button>
+          <button id="x-figs" type="button">Todas las figuras (SVG)</button>
+          <button id="x-borrar" type="button" class="peligro">Volver al ejemplo inicial</button>
+          <p class="menu-nota">Los datos se guardan solo en este navegador.</p>
+        </div>
+      </details>
+    </div>
+    <div class="contenedor"><p class="nota-estado oculta" id="nota-estado" aria-live="polite"></p></div>
+  </header>
+
+  <nav class="pestanas" role="tablist" aria-label="Secciones">
+    <div class="contenedor">
+      <button role="tab" data-panel="datos" class="activa" aria-selected="true">Datos y clasificación</button>
+      <button role="tab" data-panel="mayores" aria-selected="false">Diagramas de mayores</button>
+      <button role="tab" data-panel="trazas" aria-selected="false">Tierras raras y trazas</button>
+      <button role="tab" data-panel="norma" aria-selected="false">Norma CIPW</button>
+      <button role="tab" data-panel="metodologia" aria-selected="false">Metodología</button>
+    </div>
+  </nav>
+
+  <main class="contenedor">
+
+    <!-- ================= DATOS ================= -->
+    <section id="datos" class="panel activo" role="tabpanel">
+      <div class="dos-col">
+        <div class="col-datos">
+          <div class="tarjeta">
+            <div class="tit-tarjeta">
+              <h2>Análisis</h2>
+              <label class="campo">Ejemplo
+                <select id="d-ejemplo">
+                  <option value="">Elegir…</option>
+                  <option value="suites">Cuatro suites volcánicas publicadas (73 análisis)</option>
+                  <option value="referencias">N-MORB, E-MORB y OIB (Sun y McDonough, 1989)</option>
+                  <option value="plantilla">Plantilla vacía con encabezados</option>
+                </select></label>
+            </div>
+            <p class="nota">Una fila por muestra (o una columna por muestra) con encabezados como <b>SiO2</b>, <b>Fe2O3T</b> o <b>FeO</b>, <b>La</b>, <b>Sr (ppm)</b>. Óxidos en % en peso y trazas en ppm, salvo que el encabezado diga otra unidad. Columnas opcionales <b>Muestra</b> y <b>Grupo</b> (los grupos llevan color y símbolo propios). Se puede pegar directo desde Excel.</p>
+            <textarea id="d-texto" rows="10" spellcheck="false" aria-label="Tabla de análisis"></textarea>
+            <div class="acciones">
+              <label class="boton suave mini" for="d-archivo">Abrir archivo (CSV, TXT o Excel)</label>
+              <input type="file" id="d-archivo" accept=".csv,.txt,.tsv,.dat,.xlsx,text/plain" class="oculto">
+              <button class="boton suave mini" id="d-limpiar" type="button">Vaciar</button>
+            </div>
+            <div id="d-resumen" class="nota"></div>
+          </div>
+
+          <div class="tarjeta">
+            <div class="tit-tarjeta"><h2>Opciones de cálculo</h2></div>
+            <div class="rejilla-entradas">
+              <label class="campo ancho">Reparto del hierro entre FeO y Fe<sub>2</sub>O<sub>3</sub>
+                <select id="o-fe">
+                  <option value="lemaitre-v">Le Maitre (1976), rocas volcánicas</option>
+                  <option value="lemaitre-p">Le Maitre (1976), rocas plutónicas</option>
+                  <option value="medido">FeO y Fe₂O₃ medidos (si faltan, Le Maitre volcánica)</option>
+                  <option value="razon">Razón Fe₂O₃/FeO fija (en masa)</option>
+                  <option value="fe3">Fe³⁺/ΣFe fija (molar)</option>
+                </select></label>
+              <label class="campo oculto" id="c-fev">Valor
+                <input type="number" id="o-fev" min="0" max="5" step="0.01" value="0.15"></label>
+              <label class="campo">Mg#
+                <select id="o-mg">
+                  <option value="fe2">Con el Fe²⁺ del reparto</option>
+                  <option value="total">Con todo el Fe como Fe²⁺</option>
+                </select></label>
+              <label class="campo">Diagrama K<sub>2</sub>O–SiO<sub>2</sub>
+                <select id="o-k2o">
+                  <option value="pt76">Peccerillo y Taylor (1976)</option>
+                  <option value="lm89">Le Maitre et al. (1989)</option>
+                </select></label>
+            </div>
+            <label class="check"><input type="checkbox" id="o-trazas" checked> Sumar Ba, Sr, Rb, Cs, Li, Ni, Co, Cr, V y Zr a la norma CIPW (como SINCLAS)</label>
+            <label class="check"><input type="checkbox" id="o-acnkap"> Corregir el CaO del A/CNK por apatito (CaO − 10/3·P<sub>2</sub>O<sub>5</sub>)</label>
+            <p class="nota" id="o-nota">Le Maitre (1976) estima la oxidación del hierro con SiO<sub>2</sub> y Na<sub>2</sub>O + K<sub>2</sub>O; es lo que usa SINCLAS (Verma et al., 2003), con el que se validó la norma. Elige «medidos» si analizaste FeO por titulación.</p>
+          </div>
+        </div>
+
+        <div class="col-res" id="d-res">
+          <div class="vacio" id="d-vacio"><p>Pega tus análisis o elige un ejemplo para ver la clasificación.</p></div>
+          <div id="d-contenido" class="oculto">
+            <div class="tarjeta">
+              <div class="tit-tarjeta"><h2>Grupos</h2></div>
+              <p class="nota">Toca un grupo para ocultarlo o mostrarlo en todas las figuras.</p>
+              <div class="chips grupos" id="d-grupos"></div>
+            </div>
+            <div class="tarjeta">
+              <div class="tit-tarjeta"><h2>Diagrama TAS</h2></div>
+              <div class="figura" id="f-tas"></div>
+              <div class="fig-barra"><p class="nota">Pasa el cursor sobre un punto para ver la muestra.</p><span><button class="boton suave mini" data-exp="tas" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="tas" data-fmt="svg" type="button">SVG</button></span></div>
+            </div>
+            <div class="tarjeta">
+              <div class="tit-tarjeta"><h2>Clasificación por muestra</h2></div>
+              <div class="tabla ancha alta"><table id="t-clasif"></table></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MAYORES ================= -->
+    <section id="mayores" class="panel" role="tabpanel">
+      <div class="vacio solo-vacio"><p>Primero carga análisis con óxidos mayores en la pestaña Datos.</p></div>
+      <div class="rejilla-figs dos con-datos">
+        <div class="tarjeta">
+          <div class="tit-tarjeta"><h2>AFM</h2></div>
+          <div class="figura" id="f-afm"></div>
+          <div class="fig-barra"><p class="nota" id="n-afm"></p><span><button class="boton suave mini" data-exp="afm" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="afm" data-fmt="svg" type="button">SVG</button></span></div>
+        </div>
+        <div class="tarjeta">
+          <div class="tit-tarjeta"><h2>K<sub>2</sub>O–SiO<sub>2</sub></h2></div>
+          <div class="figura" id="f-k2o"></div>
+          <div class="fig-barra"><p class="nota"></p><span><button class="boton suave mini" data-exp="k2o" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="k2o" data-fmt="svg" type="button">SVG</button></span></div>
+        </div>
+        <div class="tarjeta">
+          <div class="tit-tarjeta"><h2>Saturación en alúmina (Shand)</h2></div>
+          <div class="figura" id="f-shand"></div>
+          <div class="fig-barra"><p class="nota"></p><span><button class="boton suave mini" data-exp="shand" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="shand" data-fmt="svg" type="button">SVG</button></span></div>
+        </div>
+        <div class="tarjeta">
+          <div class="tit-tarjeta"><h2>Índices</h2></div>
+          <div class="tabla ancha alta"><table id="t-indices"></table></div>
+        </div>
+      </div>
+      <div class="tarjeta con-datos">
+        <div class="tit-tarjeta"><h2>Diagramas de Harker</h2></div>
+        <div class="figura" id="f-harker"></div>
+        <div class="fig-barra"><p class="nota">Óxidos en base anhidra (sin volátiles, a 100 %), con todo el hierro como FeO<sub>T</sub>.</p><span><button class="boton suave mini" data-exp="harker" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="harker" data-fmt="svg" type="button">SVG</button></span></div>
+      </div>
+    </section>
+
+    <!-- ================= TRAZAS ================= -->
+    <section id="trazas" class="panel" role="tabpanel">
+      <div class="vacio solo-vacio-t"><p>Carga análisis con al menos tres tierras raras o elementos traza (en ppm) para ver estos diagramas.</p></div>
+      <div class="con-trazas">
+        <div class="tarjeta">
+          <div class="tit-tarjeta"><h2>Tierras raras</h2>
+            <label class="campo">Normalizar a
+              <select id="t-ree-norm"></select></label>
+          </div>
+          <div class="figura" id="f-ree"></div>
+          <div class="fig-barra"><p class="nota" id="n-ree"></p><span><button class="boton suave mini" data-exp="ree" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="ree" data-fmt="svg" type="button">SVG</button></span></div>
+          <div class="tabla ancha alta"><table id="t-ree"></table></div>
+        </div>
+        <div class="tarjeta">
+          <div class="tit-tarjeta"><h2>Multielementos</h2>
+            <label class="campo">Normalizar a
+              <select id="t-multi-norm"></select></label>
+          </div>
+          <div class="chips" id="t-patrones"></div>
+          <div class="figura" id="f-multi"></div>
+          <div class="fig-barra"><p class="nota" id="n-multi"></p><span><button class="boton suave mini" data-exp="multi" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="multi" data-fmt="svg" type="button">SVG</button></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= NORMA ================= -->
+    <section id="norma" class="panel" role="tabpanel">
+      <div class="vacio solo-vacio"><p>La norma CIPW necesita SiO<sub>2</sub>, Al<sub>2</sub>O<sub>3</sub>, hierro, MgO, CaO, Na<sub>2</sub>O y K<sub>2</sub>O.</p></div>
+      <div class="tarjeta con-datos">
+        <div class="tit-tarjeta"><h2>Norma CIPW (% en peso)</h2></div>
+        <p class="nota" id="n-norma"></p>
+        <div class="tabla ancha alta"><table id="t-norma"></table></div>
+      </div>
+      <div class="tarjeta con-datos">
+        <div class="tit-tarjeta"><h2>Composición usada para la norma</h2></div>
+        <p class="nota">Sin volátiles, con el hierro repartido y los menores incluidos, normalizada a 100 %. Es la misma base del diagrama TAS.</p>
+        <div class="tabla ancha alta"><table id="t-ajustada"></table></div>
+      </div>
+    </section>
+
+    <!-- ================= METODOLOGÍA ================= -->
+    <section id="metodologia" class="panel texto" role="tabpanel"></section>
+  </main>
+
+  <footer class="pie-pagina contenedor">
+    <p>Herramienta de código abierto (licencia MIT). Todo el cálculo se hace en tu navegador; los análisis no se envían a ningún servidor. Revisa la pestaña Metodología antes de usar un resultado en un informe o un artículo.</p>
+  </footer>
+
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="js/quimica.js"></script>
+  <script src="js/cipw.js"></script>
+  <script src="js/clasificacion.js"></script>
+  <script src="js/referencias.js"></script>
+  <script src="js/analisis.js"></script>
+  <script src="js/lectura.js"></script>
+  <script src="js/ejemplos.js"></script>
+  <script src="js/graficos.js"></script>
+  <script src="js/metodologia.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
