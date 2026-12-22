@@ -38,14 +38,17 @@
   }
 
   // Número: "1,23" (coma decimal si no hay punto), "<0.01" → bajo límite, vacío → NaN
-  function numero(s, comaDecimal) {
+  // `miles`: signo que en esta tabla separa los miles («.» o «,»), si se pudo deducir
+  var MILES = { ".": /^-?[1-9]\d{0,2}(\.\d{3})+$/, ",": /^-?[1-9]\d{0,2}(,\d{3})+$/ };
+  function numero(s, comaDecimal, miles) {
     if (s === null || s === undefined) return { v: NaN };
     if (typeof s === "number") return { v: s };
     var t = String(s).trim();
     if (t === "" || /^(-|—|–|n\.?d\.?|n\/?a|nan|na|b\.?d\.?l?\.?|bdl|<\s*ld|<?\s*l\.?d\.?|nm)$/i.test(t)) return { v: NaN, vacio: true };
     var bajo = false;
     if (/^</.test(t)) { bajo = true; t = t.replace(/^<\s*/, ""); }
-    if (comaDecimal && t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
+    if (miles && t.indexOf(miles) >= 0 && MILES[miles].test(t)) t = t.split(miles).join("");
+    else if (comaDecimal && t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
     else if (/^-?\d+,\d+$/.test(t)) t = t.replace(",", ".");
     t = t.replace(/\s/g, "");
     var v = Number(t);
@@ -93,7 +96,21 @@
     // ¿coma decimal? si hay celdas "1,23" y ninguna "1.23"
     var comas = 0, puntos = 0;
     tabla.slice(1).forEach(function (f) { f.forEach(function (c) { if (/^-?\d+,\d+$/.test(String(c).trim())) comas++; else if (/^-?\d+\.\d+$/.test(String(c).trim())) puntos++; }); });
-    var comaDecimal = comas > 0 && puntos === 0;
+    // Si la tabla escribe los decimales con un signo y el otro solo aparece como en «1.200», ese otro separa los miles.
+    var miles = null, conMiles = [];
+    function sonMiles(signo, dec) {
+      var v = [], hayDec = false;
+      tabla.slice(1).forEach(function (f) { f.forEach(function (c, i) {
+        if (!mapa[i] || mapa[i].unidad === "texto" || typeof c === "number") return;
+        c = String(c).trim().replace(/^<\s*/, "");
+        if (dec.test(c)) hayDec = true; else if (c.indexOf(signo) >= 0) v.push(c);
+      }); });
+      if (!hayDec || !v.length || !v.every(function (c) { return MILES[signo].test(c); })) return false;
+      conMiles = v; return true;
+    }
+    if (sonMiles(".", /^-?\d+,\d+$/)) miles = "."; else if (sonMiles(",", /^-?\d+\.\d+$/)) miles = ",";
+    if (miles) avisos.push("Leí «" + conMiles[0] + "» como " + conMiles[0].split(miles).join("") + (conMiles.length > 1 ? " (y " + (conMiles.length - 1) + " más)" : "") + ": en esta tabla los decimales llevan " + (miles === "." ? "coma" : "punto") + ".");
+    var comaDecimal = comas > 0 && (puntos === 0 || miles === ".");
     // unidades a la convención interna: óxidos en %, elementos en ppm
     function esOxido(clave) { return clave in Q.OXIDOS || /^(Fe2O3T|FeOT|LOI|H2O|H2O\+|H2O-|Total)$/.test(clave); }
     function aInterna(v, r) {
@@ -108,7 +125,7 @@
         if (!r) return;
         var celda = f[i];
         if (r.unidad === "texto") { var s = celda === undefined ? "" : String(celda).trim(); if (r.clave === "Muestra") m.nombre = s; else if (r.clave === "Grupo") m.grupo = s; else m.roca = s; return; }
-        var n = numero(celda, comaDecimal);
+        var n = numero(celda, comaDecimal, miles);
         if (n.bajoLimite !== undefined) { m.bajoLimite[r.clave] = aInterna(n.bajoLimite, r); if (esOxido(r.clave)) bajosOx++; else bajos++; return; }
         if (isNaN(n.v)) return;
         m.valores[r.clave] = aInterna(n.v, r); alguna = true;

@@ -248,6 +248,17 @@ ok(!r2[0].tieneMayores && r2[0].tieneREE && r2[0].trazas.K === 600, "referencias
   ok(s.indexOf("NaN") < 0 && s.indexOf("undefined") < 0, "SVG válido: " + tipo);
 });
 ok(G.tas([]).indexOf("NaN") < 0, "TAS vacío");
+// Separador de miles deducido de la propia tabla
+(function () {
+  function leer(t) { var r = L.muestrasDeTabla(L.tablaDeTexto(t)); return { v: r.muestras[0].valores, av: r.avisos.join(" ") }; }
+  var a = leer("Muestra;SiO2;Zr;Sr\nA;52,3;1.200;350\nB;60,1;95,5;2.100");
+  ok(a.v.Zr === 1200 && a.v.SiO2 === 52.3 && a.v.Sr === 350 && /Leí «1\.200» como 1200 \(y 1 más\)/.test(a.av), "1.200 con coma decimal: " + JSON.stringify(a));
+  var b = leer("Muestra\tSiO2\tZr\nA\t52.3\t1,200"); ok(b.v.Zr === 1200 && b.v.SiO2 === 52.3 && /Leí «1,200»/.test(b.av), "1,200 con punto decimal: " + JSON.stringify(b));
+  var c = leer("Muestra;SiO2;Zr\nA;52,3;1.25"); ok(c.v.Zr === 1.25 && !/Leí/.test(c.av), "1.25 no son miles: " + JSON.stringify(c));
+  var d = leer("Muestra;SiO2;Zr\nA;52.300;1.200"); ok(d.v.Zr === 1.2 && !/Leí/.test(d.av), "sin otro signo decimal no se deduce: " + JSON.stringify(d));
+  var e = leer("Muestra;SiO2;Zr;Nb\nA;52,3;1.200;0.215"); ok(e.v.Zr === 1.2 && e.v.Nb === 0.215, "si algún punto es decimal, todos lo son: " + JSON.stringify(e));
+})();
+
 // opciones de hierro cambian la norma de forma coherente
 var m0 = t1.muestras[0];
 var rv = A.procesar(m0, { fe: "fe3", feValor: 0 }), rw = A.procesar(m0, { fe: "fe3", feValor: 0.4 });
