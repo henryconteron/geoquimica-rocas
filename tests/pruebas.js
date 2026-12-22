@@ -200,6 +200,24 @@ ok(t.muestras.length === 2 && t.muestras[1].valores.SiO2 === 60, "muestras en co
 ok(t.muestras[0].valores.Rb === 5 && t.muestras[0].valores.TiO2 === 1, "unidades ppb y ppm en el encabezado");
 t = L.muestrasDeTabla(L.tablaDeTexto("Sample,Group,SiO₂,FeO*,Na2O\nz,g1,55,7,3"));
 ok(t.muestras[0].valores.SiO2 === 55 && t.muestras[0].valores.FeOT === 7 && t.muestras[0].grupo === "g1", "subíndices Unicode, FeO* y grupo");
+// encabezados que usan los laboratorios
+[["SiO2 %", "SiO2", "pct"], ["SiO₂ (wt.%)", "SiO2", "pct"], ["SiO2 wt %", "SiO2", "pct"], ["SiO2, %", "SiO2", "pct"], ["SiO2_%", "SiO2", "pct"], ["SiO2%", "SiO2", "pct"],
+  ["ΣFe2O3", "Fe2O3T", "pct"], ["TFe2O3", "Fe2O3T", "pct"], ["Fe2O3(T)", "Fe2O3T", "pct"], ["Fe2O3 total (wt%)", "Fe2O3T", "pct"], ["Fe2O3 (t)", "Fe2O3T", "pct"], ["FeOtot", "FeOT", "pct"], ["FeO*", "FeOT", "pct"], ["FeO", "FeO", "pct"], ["Fe2O3", "Fe2O3", "pct"],
+  ["Total", "Total", "pct"], ["Total (%)", "Total", "pct"], ["Suma", "Total", "pct"], ["Zr ppm", "Zr", "ppm"], ["Zr_ppm", "Zr", "ppm"], ["Au (ppb)", null], ["Sr (µg/g)", "Sr", "ppm"], ["Cr (%)", "Cr", "pct"], ["Tb", "Tb", "ppm"], ["Ti", "Ti", "ppm"], ["H2O+", "H2O+", "pct"], ["Comentario", null], ["%", null]
+].forEach(function (c) { var r = Q.reconocerColumna(c[0]); ok(c[1] === null ? r === null : r && r.clave === c[1] && r.unidad === c[2], "encabezado «" + c[0] + "» → " + JSON.stringify(r)); });
+t = L.muestrasDeTabla(L.tablaDeTexto("Muestra,SiO2,Al2O3,TiO2,Cr\n,%,%,ppm,%\nU1,50,15,10000,0.02"));
+ok(t.muestras.length === 1 && t.muestras[0].valores.TiO2 === 1 && Math.abs(t.muestras[0].valores.Cr - 200) < 1e-9, "unidades en la segunda fila");
+// óxidos bajo el límite de detección
+t = L.muestrasDeTabla(L.tablaDeTexto("Muestra,SiO2,TiO2,Al2O3,Fe2O3T,MgO,CaO,Na2O,K2O,P2O5,Nb,La\nRIO,76.5,0.05,12.8,1.1,<0.01,0.4,3.9,4.7,<0.02,<0.5,30"));
+var rio = A.procesar(t.muestras[0]), rioC = A.procesar(t.muestras[0], { bajoLimite: "cero" }), rioN = A.procesar(t.muestras[0], { bajoLimite: "no" });
+ok(rio.tieneMayores && /riolita/i.test(JSON.stringify(rio.nombreIUGS)), "una riolita con MgO < 0.01 se clasifica");
+ok(rio.avisos.some(function (a) { return /MgO < 0.01/.test(a) && /P2O5 < 0.02/.test(a); }), "el reemplazo se avisa en la muestra");
+ok(rioC.tieneMayores && Math.abs(rioC.ajustado.SiO2 - rio.ajustado.SiO2) < 0.02, "la mitad o cero cambia el SiO2 ajustado en menos de 0.02 %");
+ok(!rioN.tieneMayores, "con «no medidos» se comporta como antes");
+ok(rio.valores.MgO === undefined && rio.trazas.P === undefined && rio.trazas.Nb === undefined, "los valores medidos y las trazas no cambian");
+ok(!A.procesar({ nombre: "x", valores: { Al2O3: 15, Fe2O3T: 9, MgO: 7, CaO: 10, Na2O: 3, K2O: 1 }, bajoLimite: { SiO2: 0.01 } }).tieneMayores, "SiO2 bajo el límite no se inventa");
+t = L.muestrasDeTabla(L.tablaDeTexto("Muestra,SiO2,MgO (ppm)\nz,70,<100"));
+ok(Math.abs(t.muestras[0].bajoLimite.MgO - 0.01) < 1e-12, "el límite se convierte con la unidad del encabezado");
 var t1 = L.muestrasDeTabla(L.tablaDeTexto(E.suites));
 ok(t1.muestras.length === 73, "ejemplo de suites: 73 muestras");
 var t2 = L.muestrasDeTabla(L.tablaDeTexto(E.referencias));

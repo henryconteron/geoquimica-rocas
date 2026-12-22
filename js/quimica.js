@@ -68,22 +68,24 @@
   var ELEMENTOS_TRAZA = ["Li", "Be", "Sc", "V", "Cr", "Co", "Ni", "Cu", "Zn", "Ga", "Rb", "Sr", "Y", "Zr", "Nb", "Mo", "Sn", "Sb", "Cs", "Ba",
     "La", "Ce", "Pr", "Nd", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb", "Lu", "Hf", "Ta", "W", "Tl", "Pb", "Th", "U", "F", "Cl", "S", "K", "P", "Ti", "Mn"];
 
+  // Unidad escrita sola: "%", "wt.%", "% peso", "ppm", "µg/g"… → "pct", "ppm", "ppb" o null.
+  function unidadDe(t) {
+    t = String(t).trim().replace(/^[\(\[]\s*|\s*[\)\]]$/g, "").toLowerCase().replace(/[\s.]/g, "");
+    if (/^(%|wt%|%wt|wt|pct|wtpct|m%|%m\/m|%p\/p|%peso|%enpeso|peso%)$/.test(t)) return "pct";
+    if (/^(ppm|[uµμ]g\/g|mg\/kg|g\/t)$/.test(t)) return "ppm";
+    if (/^(ppb|ng\/g|[uµμ]g\/kg)$/.test(t)) return "ppb";
+    return null;
+  }
   // Devuelve {clave, unidad} o null. Unidad: "pct" o "ppm" (o "ppb", "texto").
   function reconocerColumna(nombre) {
-    var bruto = String(nombre).trim();
-    var unidad = null;
-    var m = bruto.match(/[\(\[]\s*(wt\s*%|%\s*wt|%|ppm|ppb|µg\/g|ug\/g|mg\/kg|ng\/g|g\/t)\s*[\)\]]\s*$/i);
-    var base = bruto;
-    if (m) {
-      var u = m[1].toLowerCase().replace(/\s/g, "");
-      unidad = (u === "ppb" || u === "ng/g") ? "ppb" : (u.indexOf("%") >= 0 ? "pct" : "ppm");
-      base = bruto.slice(0, m.index).trim();
-    } else {
-      m = bruto.match(/[_\s](wt%|ppm|ppb|pct)$/i);
-      if (m) { unidad = m[1].toLowerCase() === "ppb" ? "ppb" : (m[1].toLowerCase() === "ppm" ? "ppm" : "pct"); base = bruto.slice(0, m.index); }
-    }
-    var limpio = base.replace(/[₀-₉]/g, function (c) { return String(c.charCodeAt(0) - 8320); })
-      .replace(/\s+/g, "").replace(/\(t\)|\(tot\)|\(total\)/i, "t").replace(/_?total$/i, "t");
+    var bruto = String(nombre).trim().replace(/\s+/g, " "), base = bruto, unidad = null;
+    // La unidad va al final: entre paréntesis, o tras un espacio, guion bajo, guion o coma.
+    var m = bruto.match(/\s*[\(\[]([^\(\)\[\]]+)[\)\]]\s*$/) || bruto.match(/[ _,\-]\s*(%\s?(?:wt|en peso|peso|m\/m|p\/p)\.?|wt\.?\s?%|wt|%|pct|ppm|ppb|[uµμ]g\/g|mg\/kg|ng\/g|g\/t)$/i) || bruto.match(/(%)$/);
+    if (m && m.index > 0) { unidad = unidadDe(m[1]); if (unidad) base = bruto.slice(0, m.index).trim(); }
+    var limpio = base.replace(/[₀-₉]/g, function (c) { return String(c.charCodeAt(0) - 8320); }).replace(/\s+/g, "");
+    // Hierro total: Fe2O3(t), Fe2O3 total, ΣFe2O3, TFe2O3, FeO_tot…
+    var fe = limpio.match(/^(?:[ΣΣ∑]|t(?:ot(?:al)?)?_?)?(fe2o3|feo)(?:_?\(?(?:t|tot|total)\)?|[ΣΣ∑*])?$/i);
+    if (fe && fe[0].length > fe[1].length) limpio = fe[1] + "t";
     var k = limpio.toLowerCase();
     if (SINONIMOS[k]) {
       var clave = SINONIMOS[k];
@@ -176,7 +178,7 @@
   var API = {
     PA: PA, MM: MM, masa: masa, OXIDOS: OXIDOS, MAYORES: MAYORES, MENORES_NORMA: MENORES_NORMA, TRAZA_A_OXIDO: TRAZA_A_OXIDO,
     ELEMENTOS_TRAZA: ELEMENTOS_TRAZA, ppmAOxido: ppmAOxido, oxidoAppm: oxidoAppm, F_FE: F_FE,
-    reconocerColumna: reconocerColumna, feoTotal: feoTotal, fe2o3Total: fe2o3Total, tieneFeDividido: tieneFeDividido,
+    reconocerColumna: reconocerColumna, unidadDe: unidadDe, feoTotal: feoTotal, fe2o3Total: fe2o3Total, tieneFeDividido: tieneFeDividido,
     repartirFe: repartirFe, anhidraFeT: anhidraFeT, mgNumero: mgNumero, indicesAlumina: indicesAlumina, feStar: feStar, mali: mali
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;

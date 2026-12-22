@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var CLAVE = "geoquimica-rocas-v1";
   var est = {
-    texto: "", fe: "lemaitre-v", feValor: 0.15, mg: "fe2", k2o: "pt76", trazasEnNorma: true, acnkAp: false,
+    texto: "", fe: "lemaitre-v", feValor: 0.15, mg: "fe2", k2o: "pt76", trazasEnNorma: true, acnkAp: false, bajoLimite: "mitad",
     reeNorm: "ci-b84", multiNorm: "pm-sm89", patrones: [], ocultos: []
   };
   var resultados = [], grupos = [], figuras = {}, avisosLectura = [];
@@ -27,7 +27,7 @@
   }
 
   // ------------------------------------------------------------ cálculo
-  function opciones() { return { fe: est.fe, feValor: est.feValor, mgFe: est.mg, k2o: est.k2o, trazasEnNorma: est.trazasEnNorma, acnkAp: est.acnkAp }; }
+  function opciones() { return { fe: est.fe, feValor: est.feValor, mgFe: est.mg, k2o: est.k2o, trazasEnNorma: est.trazasEnNorma, acnkAp: est.acnkAp, bajoLimite: est.bajoLimite }; }
   function calcular() {
     var tabla = Lectura.tablaDeTexto(est.texto);
     var r = Lectura.muestrasDeTabla(tabla);
@@ -197,7 +197,7 @@
   function sincronizarControles() {
     $("d-texto").value = est.texto;
     $("o-fe").value = est.fe; $("o-fev").value = est.feValor; $("o-mg").value = est.mg; $("o-k2o").value = est.k2o;
-    $("o-trazas").checked = est.trazasEnNorma; $("o-acnkap").checked = est.acnkAp;
+    $("o-trazas").checked = est.trazasEnNorma; $("o-acnkap").checked = est.acnkAp; $("o-bajo").value = est.bajoLimite;
     $("c-fev").classList.toggle("oculto", !(est.fe === "razon" || est.fe === "fe3"));
     var sr = $("t-ree-norm"), sm = $("t-multi-norm");
     sr.innerHTML = Referencias.NORMALIZADORES_REE.map(function (k) { return "<option value='" + k + "'>" + esc(Referencias.REF[k].nombre) + "</option>"; }).join("");
@@ -245,6 +245,7 @@
     $("o-fev").addEventListener("change", function () { var v = parseFloat(this.value); if (v >= 0) { est.feValor = v; guardar(); calcular(); } });
     $("o-mg").addEventListener("change", function () { est.mg = this.value; guardar(); calcular(); });
     $("o-k2o").addEventListener("change", function () { est.k2o = this.value; guardar(); calcular(); });
+    $("o-bajo").addEventListener("change", function () { est.bajoLimite = this.value; guardar(); calcular(); });
     $("o-trazas").addEventListener("change", function () { est.trazasEnNorma = this.checked; guardar(); calcular(); });
     $("o-acnkap").addEventListener("change", function () { est.acnkAp = this.checked; guardar(); calcular(); });
     $("t-ree-norm").addEventListener("change", function () { est.reeNorm = this.value; guardar(); pintarTrazas(visibles()); });

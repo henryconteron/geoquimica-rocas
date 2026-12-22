@@ -78,12 +78,29 @@
       var primeraTexto = tabla.slice(1, 6).every(function (f) { return isNaN(numero(f[0]).v); });
       if (primeraTexto && !mapa[0]) { mapa[0] = { clave: "Muestra", unidad: "texto" }; ignoradas.shift(); }
     }
+    // Algunos laboratorios ponen las unidades en una segunda fila: «%», «ppm»…
+    var fila2 = tabla[1] || [], conUnidad = 0, sinUnidad = 0;
+    fila2.forEach(function (c, i) {
+      if (String(c === undefined ? "" : c).trim() === "" || !mapa[i] || mapa[i].unidad === "texto") return;
+      if (Q.unidadDe(c)) conUnidad++; else sinUnidad++;
+    });
+    if (conUnidad >= 2 && !sinUnidad) {
+      mapa = mapa.map(function (r, i) { var u = r && r.unidad !== "texto" ? Q.unidadDe(fila2[i] === undefined ? "" : fila2[i]) : null; return u ? { clave: r.clave, unidad: u } : r; });
+      tabla = [tabla[0]].concat(tabla.slice(2));
+      avisos.push("La segunda fila tiene las unidades y se usó para leer las columnas.");
+    }
     if (ignoradas.length) avisos.push("Columnas que no se reconocieron y se dejaron fuera: " + ignoradas.slice(0, 12).join(", ") + (ignoradas.length > 12 ? "…" : ""));
     // ¿coma decimal? si hay celdas "1,23" y ninguna "1.23"
     var comas = 0, puntos = 0;
     tabla.slice(1).forEach(function (f) { f.forEach(function (c) { if (/^-?\d+,\d+$/.test(String(c).trim())) comas++; else if (/^-?\d+\.\d+$/.test(String(c).trim())) puntos++; }); });
     var comaDecimal = comas > 0 && puntos === 0;
-    var muestras = [], bajos = 0;
+    // unidades a la convención interna: óxidos en %, elementos en ppm
+    function esOxido(clave) { return clave in Q.OXIDOS || /^(Fe2O3T|FeOT|LOI|H2O|H2O\+|H2O-|Total)$/.test(clave); }
+    function aInterna(v, r) {
+      if (esOxido(r.clave)) return r.unidad === "ppm" ? v / 1e4 : r.unidad === "ppb" ? v / 1e7 : v;
+      return r.unidad === "pct" ? v * 1e4 : r.unidad === "ppb" ? v / 1e3 : v;
+    }
+    var muestras = [], bajos = 0, bajosOx = 0;
     tabla.slice(1).forEach(function (f, k) {
       var m = { nombre: "", grupo: "", roca: "", valores: {}, bajoLimite: {} };
       var alguna = false;
@@ -92,22 +109,16 @@
         var celda = f[i];
         if (r.unidad === "texto") { var s = celda === undefined ? "" : String(celda).trim(); if (r.clave === "Muestra") m.nombre = s; else if (r.clave === "Grupo") m.grupo = s; else m.roca = s; return; }
         var n = numero(celda, comaDecimal);
-        if (n.bajoLimite !== undefined) { m.bajoLimite[r.clave] = n.bajoLimite; bajos++; return; }
+        if (n.bajoLimite !== undefined) { m.bajoLimite[r.clave] = aInterna(n.bajoLimite, r); if (esOxido(r.clave)) bajosOx++; else bajos++; return; }
         if (isNaN(n.v)) return;
-        var v = n.v, clave = r.clave;
-        // unidades a la convención interna: óxidos en %, elementos en ppm
-        var esOxido = clave in Q.OXIDOS || /^(Fe2O3T|FeOT|LOI|H2O|H2O\+|H2O-|Total)$/.test(clave);
-        if (esOxido && r.unidad === "ppm") v = v / 1e4;
-        if (esOxido && r.unidad === "ppb") v = v / 1e7;
-        if (!esOxido && r.unidad === "pct") v = v * 1e4;
-        if (!esOxido && r.unidad === "ppb") v = v / 1e3;
-        m.valores[clave] = v; alguna = true;
+        m.valores[r.clave] = aInterna(n.v, r); alguna = true;
       });
       if (!alguna) return;
       if (!m.nombre) m.nombre = "M" + (k + 1);
       muestras.push(m);
     });
-    if (bajos) avisos.push(bajos + " valores bajo el límite de detección quedaron como no medidos (no se usan en cálculos ni gráficos).");
+    if (bajos) avisos.push(bajos + " elementos bajo el límite de detección quedaron como no medidos (no se usan en cálculos ni gráficos).");
+    if (bajosOx) avisos.push(bajosOx + " óxidos bajo el límite de detección: se calculan según la opción «Óxidos bajo el límite».");
     var cols = mapa.filter(function (r) { return r && r.unidad !== "texto"; }).map(function (r) { return r.clave; });
     return { muestras: muestras, columnas: cols, avisos: avisos };
   }

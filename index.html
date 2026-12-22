@@ -93,6 +93,12 @@
                   <option value="pt76">Peccerillo y Taylor (1976)</option>
                   <option value="lm89">Le Maitre et al. (1989)</option>
                 </select></label>
+              <label class="campo">Óxidos bajo el límite (&lt;0.01)
+                <select id="o-bajo">
+                  <option value="mitad">Usar la mitad del límite</option>
+                  <option value="cero">Usar cero</option>
+                  <option value="no">Dejar como no medidos</option>
+                </select></label>
             </div>
             <label class="check"><input type="checkbox" id="o-trazas" checked> Sumar Ba, Sr, Rb, Cs, Li, Ni, Co, Cr, V y Zr a la norma CIPW (como SINCLAS)</label>
             <label class="check"><input type="checkbox" id="o-acnkap"> Corregir el CaO del A/CNK por apatito (CaO − 10/3·P<sub>2</sub>O<sub>5</sub>)</label>
@@ -115,7 +121,7 @@
             </div>
             <div class="tarjeta">
               <div class="tit-tarjeta"><h2>Clasificación por muestra</h2></div>
-              <div class="tabla ancha alta"><table id="t-clasif"></table></div>
+              <div class="tabla ancha alta" tabindex="0" role="region" aria-label="Clasificación"><table id="t-clasif"></table></div>
             </div>
           </div>
         </div>
@@ -143,7 +149,7 @@
         </div>
         <div class="tarjeta">
           <div class="tit-tarjeta"><h2>Índices</h2></div>
-          <div class="tabla ancha alta"><table id="t-indices"></table></div>
+          <div class="tabla ancha alta" tabindex="0" role="region" aria-label="Índices"><table id="t-indices"></table></div>
         </div>
       </div>
       <div class="tarjeta con-datos">
@@ -164,7 +170,7 @@
           </div>
           <div class="figura" id="f-ree"></div>
           <div class="fig-barra"><p class="nota" id="n-ree"></p><span><button class="boton suave mini" data-exp="ree" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="ree" data-fmt="svg" type="button">SVG</button></span></div>
-          <div class="tabla ancha alta"><table id="t-ree"></table></div>
+          <div class="tabla ancha alta" tabindex="0" role="region" aria-label="Índices de tierras raras"><table id="t-ree"></table></div>
         </div>
         <div class="tarjeta">
           <div class="tit-tarjeta"><h2>Multielementos</h2>
@@ -184,12 +190,12 @@
       <div class="tarjeta con-datos">
         <div class="tit-tarjeta"><h2>Norma CIPW (% en peso)</h2></div>
         <p class="nota" id="n-norma"></p>
-        <div class="tabla ancha alta"><table id="t-norma"></table></div>
+        <div class="tabla ancha alta" tabindex="0" role="region" aria-label="Norma CIPW"><table id="t-norma"></table></div>
       </div>
       <div class="tarjeta con-datos">
         <div class="tit-tarjeta"><h2>Composición usada para la norma</h2></div>
         <p class="nota">Sin volátiles, con el hierro repartido y los menores incluidos, normalizada a 100 %. Es la misma base del diagrama TAS.</p>
-        <div class="tabla ancha alta"><table id="t-ajustada"></table></div>
+        <div class="tabla ancha alta" tabindex="0" role="region" aria-label="Composición ajustada"><table id="t-ajustada"></table></div>
       </div>
     </section>
 

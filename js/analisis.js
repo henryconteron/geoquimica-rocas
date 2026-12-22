@@ -8,20 +8,34 @@
   var K = esNode ? require("./clasificacion.js") : root.Clasif;
   var R = esNode ? require("./referencias.js") : root.Referencias;
 
-  var OPCIONES = { fe: "lemaitre-v", feValor: 0.15, trazasEnNorma: true, mgFe: "fe2", acnkAp: false, k2o: "pt76" };
+  var OPCIONES = { fe: "lemaitre-v", feValor: 0.15, trazasEnNorma: true, mgFe: "fe2", acnkAp: false, k2o: "pt76", bajoLimite: "mitad" };
 
   function tieneMayores(v) {
     return ["SiO2", "Al2O3", "MgO", "CaO", "Na2O", "K2O"].every(function (k) { return v[k] >= 0 && v[k] !== undefined; }) && Q.feoTotal(v) > 0;
   }
 
+  /* Óxidos mayores bajo el límite de detección («<0.01»): sin un valor, la muestra entera se queda sin
+     clasificar por un óxido que casi no pesa. "mitad" usa la mitad del límite, "cero" usa 0 y "no" lo deja
+     como no medido. SiO2 y Al2O3 nunca se sustituyen. Los elementos traza no cambian. */
+  var SUSTITUIBLES = ["TiO2", "Fe2O3T", "FeOT", "Fe2O3", "FeO", "MnO", "MgO", "CaO", "Na2O", "K2O", "P2O5"];
+  function sustituir(m, modo) {
+    var v = Object.assign({}, m.valores), hechas = [], b = m.bajoLimite || {};
+    if (modo !== "no") SUSTITUIBLES.forEach(function (k) {
+      if (v[k] !== undefined || !(b[k] > 0)) return;
+      v[k] = modo === "cero" ? 0 : b[k] / 2; hechas.push(k + " < " + b[k]);
+    });
+    return { v: v, hechas: hechas };
+  }
+
   function procesar(m, op) {
     op = Object.assign({}, OPCIONES, op || {});
-    var v = m.valores, r = { nombre: m.nombre, grupo: m.grupo || "", roca: m.roca || "", valores: v, avisos: [] };
+    var sus = sustituir(m, op.bajoLimite), v = sus.v, r = { nombre: m.nombre, grupo: m.grupo || "", roca: m.roca || "", valores: m.valores, sustituidos: sus.hechas, avisos: [] };
     var mayores = tieneMayores(v);
     r.tieneMayores = mayores;
     if (mayores) {
       var fe = Q.repartirFe(v, op.fe, op.feValor);
       r.fe = fe;
+      if (sus.hechas.length) r.avisos.push("Bajo el límite de detección, " + (op.bajoLimite === "cero" ? "tomado como 0" : "se usó la mitad") + ": " + sus.hechas.join(", ") + ".");
       var base = {};
       Q.MAYORES.forEach(function (k) { if (k !== "FeO" && k !== "Fe2O3") base[k] = v[k] > 0 ? v[k] : 0; });
       base.FeO = fe.FeO; base.Fe2O3 = fe.Fe2O3;
@@ -64,7 +78,8 @@
       if (r.norma.libre.P2O5) r.avisos.push("No hay CaO suficiente para todo el P₂O₅ en apatito; el resto (" + r.norma.libre.P2O5.toFixed(3) + " %) queda sin asignar.");
       if (r.norma.libre.deficitSiO2) r.avisos.push("Falta SiO₂ aun después de toda la desilicatación (" + r.norma.libre.deficitSiO2.toFixed(3) + " %).");
     }
-    // Elementos traza en ppm (K, P y Ti desde los óxidos si no vienen como elementos)
+    // Elementos traza en ppm (K, P y Ti desde los óxidos medidos si no vienen como elementos)
+    v = m.valores;
     var t = {};
     R.ORDEN_MULTI.concat(R.ORDEN_REE).forEach(function (e) { if (v[e] > 0) t[e] = v[e]; });
     if (!(t.K > 0) && v.K2O > 0) t.K = Q.oxidoAppm("K2O", v.K2O);

@@ -15,7 +15,7 @@ Página: https://henryconteron.github.io/geoquimica-rocas/
 ## Verificación
 
 ```
-node tests/pruebas.js      # 16 616 pruebas, unos segundos
+node tests/pruebas.js      # 16 652 pruebas, unos segundos
 node tests/interfaz.js     # 23 pruebas en Chrome sin ventana (necesita: npm install puppeteer)
 ```
 
