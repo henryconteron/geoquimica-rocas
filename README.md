@@ -49,3 +49,7 @@ tests/                 pruebas y datos de referencia
 Código bajo licencia [MIT](LICENSE). KaTeX bajo su licencia MIT (`vendor/katex/LICENSE`). Los análisis de ejemplo y las normas de referencia de `tests/` vienen del archivo de prueba de SINCLAS que distribuye [pyrolite](https://github.com/morganjwilliams/pyrolite) (licencia MIT, © 2018 CSIRO); cada análisis es de su publicación original.
 
 Todo el cálculo se hace en el navegador; los datos no salen de tu equipo.
+
+## Citar y cambios
+
+Los datos para citar están en [CITATION.cff](CITATION.cff) (GitHub los muestra en «Cite this repository») y los cambios, en [CHANGELOG.md](CHANGELOG.md). Cada cambio corre las pruebas de cálculo y `node tests/pagina.mjs`, que abre la página en Chrome y recorre todas las pestañas (necesita Node 22, sin instalar nada más).
