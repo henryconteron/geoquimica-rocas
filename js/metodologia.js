@@ -131,7 +131,7 @@
   ].join("");
 
   function pintar(cont) {
-    cont.innerHTML = HTML;
+    cont.insertAdjacentHTML("beforeend", HTML);
     if (typeof katex === "undefined") return;
     cont.querySelectorAll("[data-tex]").forEach(function (e) { try { katex.render(e.getAttribute("data-tex"), e, { displayMode: true, throwOnError: false }); } catch (x) { e.textContent = e.getAttribute("data-tex"); } });
     cont.querySelectorAll("[data-texi]").forEach(function (e) { try { katex.render(e.getAttribute("data-texi"), e, { throwOnError: false }); } catch (x) { e.textContent = e.getAttribute("data-texi"); } });

@@ -13,12 +13,13 @@ function ok(c, m) { total++; if (!c) { fallas++; console.log("FALLA: " + m); } }
   async function pagina(vista) {
     var p = await nav.newPage();
     p.on("pageerror", function (e) { errores.push(e.message); });
-    p.on("console", function (m) { if (m.type() === "error") errores.push(m.text()); });
+    p.on("console", function (m) { if (m.type() === "error" && !/letras|ERR_FAILED/.test(m.text())) errores.push(m.text()); /* file: no deja leer las letras */ });
     await p.setViewport(vista);
     await p.goto(url);
     await p.evaluate(function () { localStorage.clear(); });
     await p.reload();
-    await p.waitForSelector("#f-tas svg");
+    await p.waitForSelector(".ficha"); await p.click("[data-hacer=completo]");
+    await p.select("#d-ejemplo", "suites"); await p.waitForSelector("#f-tas svg");
     return p;
   }
   var p = await pagina({ width: 1366, height: 900 });
@@ -35,8 +36,8 @@ function ok(c, m) { total++; if (!c) { fallas++; console.log("FALLA: " + m); } }
   ok(pts === 48, "al ocultar Beier et al. quedan 48 puntos (" + pts + ")");
   await p.click("#d-grupos button");
   // 3. pestañas
-  for (var tab of ["mayores", "norma", "metodologia", "trazas"]) {
-    await p.click(".pestanas button[data-panel='" + tab + "']");
+  for (var tab of ["nombre", "mayores", "norma", "metodologia", "trazas"]) {
+    await p.$eval(".pestanas button[data-panel='" + tab + "']", function (b) { b.click(); });
     var vis = await p.$eval("#" + tab, function (e) { return getComputedStyle(e).display !== "none"; });
     ok(vis, "pestaña " + tab + " visible");
   }
@@ -47,19 +48,19 @@ function ok(c, m) { total++; if (!c) { fallas++; console.log("FALLA: " + m); } }
   var kat = await p.$$eval("#metodologia .katex", function (e) { return e.length; });
   ok(kat > 10, "ecuaciones de KaTeX (" + kat + ")");
   // 4. ejemplo de referencias (trazas)
-  await p.click(".pestanas button[data-panel='datos']");
+  await p.$eval(".pestanas button[data-panel='datos']", function (b) { b.click(); });
   await p.select("#d-ejemplo", "referencias");
   await p.waitForFunction(function () { return document.querySelectorAll("#f-ree svg polyline").length > 0; });
   var lineas = await p.$$eval("#f-ree svg polyline", function (l) { return l.length; });
   ok(lineas >= 3, "tres patrones de REE (" + lineas + ")");
   var filasRee = await p.$$eval("#t-ree tbody tr", function (f) { return f.length; });
   ok(filasRee === 3, "tabla de índices de REE");
-  await p.click(".pestanas button[data-panel='trazas']");
+  await p.$eval(".pestanas button[data-panel='trazas']", function (b) { b.click(); });
   await p.click("#t-patrones button");
   var lin2 = await p.$$eval("#f-multi svg polyline", function (l) { return l.length; });
   ok(lin2 >= 4, "patrón de referencia añadido (" + lin2 + ")");
   // 5. pegar texto con coma decimal
-  await p.click(".pestanas button[data-panel='datos']");
+  await p.$eval(".pestanas button[data-panel='datos']", function (b) { b.click(); });
   await p.select("#d-ejemplo", "suites");
   await p.$eval("#d-texto", function (t) { t.value = "Muestra;SiO2;TiO2;Al2O3;FeO;Fe2O3;MnO;MgO;CaO;Na2O;K2O;P2O5\nX;49,2;1,8;15,1;8,2;2,6;0,17;7,4;10,3;2,9;0,8;0,25"; t.dispatchEvent(new Event("input")); });
   await new Promise(function (r) { setTimeout(r, 700); });

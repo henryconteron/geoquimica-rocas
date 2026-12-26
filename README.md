@@ -12,6 +12,12 @@ Las figuras se exportan en SVG o PNG (4×) y los resultados en CSV. La pestaña 
 
 Página: https://henryconteron.github.io/geoquimica-rocas/
 
+## Fichas e informe
+
+El inicio tiene cinco fichas: las rocas, el nombre, la serie, las trazas y los minerales. Cada una hace una pregunta y responde al momento, con un dibujo que sale del análisis. Una roca se puede agregar óxido por óxido, sin armar una tabla. **Más detalle** abre la misma parte en las secciones completas, que siguen el mismo orden y colores, y **Menos detalle** regresa.
+
+El informe se arma con lo que haya, incluso un solo dato, y sale en PDF o como texto. El nombre del estudio, el sitio, el autor y las notas se guardan en el navegador y no van en los enlaces.
+
 ## Verificación
 
 ```
@@ -37,11 +43,14 @@ js/referencias.js      valores de normalización
 js/analisis.js         procesamiento de cada muestra
 js/lectura.js          lectura de texto y de .xlsx
 js/graficos.js         figuras SVG
-js/metodologia.js      pestaña de metodología
+js/metodologia.js      metodología
 js/ejemplos.js         datos de ejemplo
 js/app.js              interfaz
+js/fichas.js           preguntas, dibujos e informe
+js/marco.js            inicio, fichas e informe: piezas comunes con mis otras herramientas
 vendor/katex/          KaTeX (MIT)
 tests/                 pruebas y datos de referencia
+vendor/letras/         Fredoka y Nunito Sans (SIL OFL 1.1)
 ```
 
 ## Licencia y datos
@@ -50,6 +59,8 @@ Código bajo licencia [MIT](LICENSE). KaTeX bajo su licencia MIT (`vendor/katex/
 
 Todo el cálculo se hace en el navegador; los datos no salen de tu equipo.
 
+Las letras Fredoka y Nunito Sans van en `vendor/letras/` con su licencia SIL OFL 1.1.
+
 ## Citar y cambios
 
-Los datos para citar están en [CITATION.cff](CITATION.cff) (GitHub los muestra en «Cite this repository») y los cambios, en [CHANGELOG.md](CHANGELOG.md). Cada cambio corre las pruebas de cálculo y `node tests/pagina.mjs`, que abre la página en Chrome y recorre todas las pestañas (necesita Node 22, sin instalar nada más).
+Los datos para citar están en [CITATION.cff](CITATION.cff) (GitHub los muestra en «Cite this repository») y los cambios, en [CHANGELOG.md](CHANGELOG.md). Cada cambio corre las pruebas de cálculo y `node tests/pagina.mjs`, que abre la página en Chrome y recorre pestañas, fichas e informe. Los `.js` y `.css` se piden con `?v=` y una huella de su contenido: después de cambiarlos, `node tests/version.cjs --poner` (necesita Node 22, sin instalar nada más).

@@ -3,30 +3,23 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Geoquímica de rocas ígneas: pegas o subes tus análisis y obtienes el diagrama TAS con el nombre IUGS, AFM, K2O–SiO2, Harker, Shand, tierras raras y multielementos normalizados y la norma CIPW, con figuras exportables.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c5dc8a'/%3E%3Cpath d='M9 42L20 17l20-6 16 17-3 21-23 6z' fill='%236b5a78' stroke='%231c1a3a' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M20 17l10 16 23-5M30 33l0 22' stroke='%231c1a3a' stroke-width='3' fill='none'/%3E%3Ccircle cx='22' cy='36' r='4' fill='%23ffd166'/%3E%3Ccircle cx='42' cy='41' r='4' fill='%23ffa98f'/%3E%3C/svg%3E">
   <title>Geoquímica de rocas</title>
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="preload" href="vendor/letras/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilo.css?v=66cc777b">
 </head>
-<body>
+<body data-vista="inicio">
   <header class="cabecera">
     <div class="contenedor cab-fila">
-      <svg class="logo" viewBox="0 0 64 48" aria-hidden="true">
-        <rect class="l-c3" x="0" y="38" width="64" height="10"/>
-        <polygon class="l-c2" points="6,38 20,10 34,38"/>
-        <polygon class="l-c1" points="28,38 44,18 60,38"/>
-        <path class="l-falla" d="M2 34 L62 6" fill="none" stroke-dasharray="3 3"/>
-      </svg>
-      <div class="cab-texto">
-        <h1>Geoquímica de rocas</h1>
-        <p class="sub">Pegas o subes tus análisis (óxidos mayores y elementos traza) y la página da el nombre IUGS de cada roca, los diagramas TAS, AFM, K<sub>2</sub>O–SiO<sub>2</sub>, Harker y de Shand, las tierras raras y los multielementos normalizados y la norma CIPW, con figuras listas para publicar.</p>
-      </div>
+      <h1>Geoquímica de rocas</h1>
       <details class="menu-informe">
-        <summary>Exportar</summary>
+        <summary>Guardar</summary>
         <div class="menu">
           <button id="x-csv" type="button">Resultados por muestra (CSV)</button>
           <button id="x-norma" type="button">Norma CIPW (CSV)</button>
           <button id="x-figs" type="button">Todas las figuras (SVG)</button>
-          <button id="x-borrar" type="button" class="peligro">Volver al ejemplo inicial</button>
+          <button id="x-borrar" type="button" class="peligro">Borrar datos</button>
           <p class="menu-nota">Los datos se guardan solo en este navegador.</p>
         </div>
       </details>
@@ -34,13 +27,14 @@
     <div class="contenedor"><p class="nota-estado oculta" id="nota-estado" aria-live="polite"></p></div>
   </header>
 
-  <nav class="pestanas" role="tablist" aria-label="Secciones">
+  <nav class="pestanas" role="tablist" aria-label="Secciones completas">
     <div class="contenedor">
-      <button role="tab" data-panel="datos" class="activa" aria-selected="true">Datos y clasificación</button>
-      <button role="tab" data-panel="mayores" aria-selected="false">Diagramas de mayores</button>
-      <button role="tab" data-panel="trazas" aria-selected="false">Tierras raras y trazas</button>
-      <button role="tab" data-panel="norma" aria-selected="false">Norma CIPW</button>
-      <button role="tab" data-panel="metodologia" aria-selected="false">Metodología</button>
+      <button role="tab" id="tab-datos" aria-controls="datos" data-panel="datos" class="activa" aria-selected="true">Las rocas</button>
+      <button role="tab" id="tab-nombre" aria-controls="nombre" data-panel="nombre" aria-selected="false">El nombre</button>
+      <button role="tab" id="tab-mayores" aria-controls="mayores" data-panel="mayores" aria-selected="false">La serie</button>
+      <button role="tab" id="tab-trazas" aria-controls="trazas" data-panel="trazas" aria-selected="false">Las trazas</button>
+      <button role="tab" id="tab-norma" aria-controls="norma" data-panel="norma" aria-selected="false">Los minerales</button>
+      <button role="tab" id="tab-metodologia" aria-controls="metodologia" data-panel="metodologia" aria-selected="false">Cómo se calcula</button>
     </div>
   </nav>
 
@@ -58,6 +52,7 @@
                   <option value="">Elegir…</option>
                   <option value="suites">Cuatro suites volcánicas publicadas (73 análisis)</option>
                   <option value="referencias">N-MORB, E-MORB y OIB (Sun y McDonough, 1989)</option>
+                  <option value="todo">Suites y referencias juntas (76 análisis)</option>
                   <option value="plantilla">Plantilla vacía con encabezados</option>
                 </select></label>
             </div>
@@ -108,30 +103,38 @@
         </div>
 
         <div class="col-res" id="d-res">
-          <div class="vacio" id="d-vacio"><p>Pega tus análisis o elige un ejemplo para ver la clasificación.</p></div>
+          <div class="vacio" id="d-vacio"><p>Pega tus análisis o elige un ejemplo para ver qué roca es.</p></div>
           <div id="d-contenido" class="oculto">
             <div class="tarjeta">
               <div class="tit-tarjeta"><h2>Grupos</h2></div>
               <p class="nota">Toca un grupo para ocultarlo o mostrarlo en todas las figuras.</p>
               <div class="chips grupos" id="d-grupos"></div>
             </div>
-            <div class="tarjeta">
-              <div class="tit-tarjeta"><h2>Diagrama TAS</h2></div>
-              <div class="figura" id="f-tas"></div>
-              <div class="fig-barra"><p class="nota">Pasa el cursor sobre un punto para ver la muestra.</p><span><button class="boton suave mini" data-exp="tas" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="tas" data-fmt="svg" type="button">SVG</button></span></div>
-            </div>
-            <div class="tarjeta">
-              <div class="tit-tarjeta"><h2>Clasificación por muestra</h2></div>
-              <div class="tabla ancha alta" tabindex="0" role="region" aria-label="Clasificación"><table id="t-clasif"></table></div>
-            </div>
+            <div class="tarjeta"><h2>Lo que se leyó</h2><div class="tabla ancha alta" tabindex="0" role="region" aria-label="Óxidos leídos"><table id="t-leido"></table></div></div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- ================= EL NOMBRE ================= -->
+    <section id="nombre" class="panel" role="tabpanel">
+      <div class="vacio solo-vacio"><p>Primero pon análisis con óxidos mayores en Las rocas.</p></div>
+      <div class="rejilla-figs con-datos">
+      <div class="tarjeta">
+        <div class="tit-tarjeta"><h2>Diagrama TAS</h2></div>
+        <div class="figura" id="f-tas"></div>
+        <div class="fig-barra"><p class="nota">Pasa el cursor sobre un punto para ver la muestra.</p><span><button class="boton suave mini" data-exp="tas" data-fmt="png" type="button">PNG</button> <button class="boton suave mini" data-exp="tas" data-fmt="svg" type="button">SVG</button></span></div>
+      </div>
+      <div class="tarjeta">
+        <div class="tit-tarjeta"><h2>Clasificación por muestra</h2></div>
+        <div class="tabla ancha alta" tabindex="0" role="region" aria-label="Clasificación"><table id="t-clasif"></table></div>
+      </div>
+      </div>
+    </section>
+
     <!-- ================= MAYORES ================= -->
     <section id="mayores" class="panel" role="tabpanel">
-      <div class="vacio solo-vacio"><p>Primero carga análisis con óxidos mayores en la pestaña Datos.</p></div>
+      <div class="vacio solo-vacio"><p>Primero carga análisis con óxidos mayores en Las rocas.</p></div>
       <div class="rejilla-figs dos con-datos">
         <div class="tarjeta">
           <div class="tit-tarjeta"><h2>AFM</h2></div>
@@ -209,15 +212,17 @@
   </footer>
 
   <script src="vendor/katex/katex.min.js"></script>
-  <script src="js/quimica.js"></script>
-  <script src="js/cipw.js"></script>
-  <script src="js/clasificacion.js"></script>
-  <script src="js/referencias.js"></script>
-  <script src="js/analisis.js"></script>
-  <script src="js/lectura.js"></script>
-  <script src="js/ejemplos.js"></script>
-  <script src="js/graficos.js"></script>
-  <script src="js/metodologia.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/quimica.js?v=66cc777b"></script>
+  <script src="js/cipw.js?v=66cc777b"></script>
+  <script src="js/clasificacion.js?v=66cc777b"></script>
+  <script src="js/referencias.js?v=66cc777b"></script>
+  <script src="js/analisis.js?v=66cc777b"></script>
+  <script src="js/lectura.js?v=66cc777b"></script>
+  <script src="js/ejemplos.js?v=66cc777b"></script>
+  <script src="js/graficos.js?v=66cc777b"></script>
+  <script src="js/metodologia.js?v=66cc777b"></script>
+  <script src="js/marco.js?v=66cc777b"></script>
+  <script src="js/app.js?v=66cc777b"></script>
+  <script src="js/fichas.js?v=66cc777b"></script>
 </body>
 </html>
