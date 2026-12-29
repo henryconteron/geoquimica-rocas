@@ -13,7 +13,7 @@ function ok(c, m) { total++; if (!c) { fallas++; console.log("FALLA: " + m); } }
   async function pagina(vista) {
     var p = await nav.newPage();
     p.on("pageerror", function (e) { errores.push(e.message); });
-    p.on("console", function (m) { if (m.type() === "error" && !/letras|ERR_FAILED/.test(m.text())) errores.push(m.text()); /* file: no deja leer las letras */ });
+    p.on("console", function (m) { if (m.type() === "error" && !/letras|manifest|ERR_FAILED/.test(m.text())) errores.push(m.text()); /* file: no deja leer las letras ni el manifiesto */ });
     await p.setViewport(vista);
     await p.goto(url);
     await p.evaluate(function () { localStorage.clear(); });

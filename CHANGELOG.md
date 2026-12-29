@@ -4,6 +4,7 @@ Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anter
 
 ## Sin publicar
 
+- La página abre sin conexión después de la primera visita y se puede instalar en el celular o en el computador.
 - Las celdas que no son números, como `55*`, se avisan con su óxido y su muestra. Antes la muestra quedaba sin clasificar sin decir por qué.
 - **Una concentración negativa no se usa y se avisa**, salvo en la pérdida por ignición. Si tu laboratorio escribe `-0.01` para lo que está bajo el límite de detección, ponlo como `<0.01`.
 - **La suma del análisis no cuenta dos veces el agua y el CO₂ cuando hay pérdida por ignición.** Cambian la columna Suma y los avisos de suma y de volátiles; la norma y los nombres no.
