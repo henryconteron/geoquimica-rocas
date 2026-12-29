@@ -2,7 +2,7 @@
 
 Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anterior.
 
-## Sin publicar
+## 2026-12-29
 
 - La página abre sin conexión después de la primera visita y se puede instalar en el celular o en el computador.
 - Las celdas que no son números, como `55*`, se avisan con su óxido y su muestra. Antes la muestra quedaba sin clasificar sin decir por qué.
