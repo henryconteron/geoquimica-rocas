@@ -69,11 +69,13 @@
       // suma analítica
       var s = 0; ["SiO2", "TiO2", "Al2O3", "MnO", "MgO", "CaO", "Na2O", "K2O", "P2O5"].forEach(function (k) { s += v[k] || 0; });
       if (Q.tieneFeDividido(v)) s += v.FeO + v.Fe2O3; else if (v.FeOT > 0) s += v.FeOT; else if (v.Fe2O3T > 0) s += v.Fe2O3T; else s += (v.FeO || 0) + (v.Fe2O3 || 0);
-      ["LOI", "H2O", "H2O+", "H2O-", "CO2"].forEach(function (k) { s += v[k] || 0; });
+      // La pérdida por ignición ya incluye el agua y el CO2: no se suman dos veces.
+      var agua = v.H2O !== undefined ? v.H2O : (v["H2O+"] || 0) + (v["H2O-"] || 0);
+      s += v.LOI !== undefined ? v.LOI : agua + (v.CO2 || 0);
       r.sumaAnalitica = s;
       if (v.Total > 0) r.sumaAnalitica = v.Total;
       if (r.sumaAnalitica < 98 || r.sumaAnalitica > 101.5) r.avisos.push("La suma del análisis es " + r.sumaAnalitica.toFixed(2) + " %.");
-      var volat = (v.LOI || 0) + (v.H2O || 0) + (v["H2O+"] || 0) + (v.CO2 || 0);
+      var volat = v.LOI !== undefined ? v.LOI : (v.H2O !== undefined ? v.H2O : v["H2O+"] || 0) + (v.CO2 || 0);
       if (volat > 4) r.avisos.push("Volátiles (LOI/H₂O/CO₂) = " + volat.toFixed(1) + " %: con alteración, el TAS y la norma pueden no ser fiables (Le Maitre et al., 2002, piden H₂O⁺ < 2 % y CO₂ < 0.5 %).");
       if (r.norma.libre.P2O5) r.avisos.push("No hay CaO suficiente para todo el P₂O₅ en apatito; el resto (" + r.norma.libre.P2O5.toFixed(3) + " %) queda sin asignar.");
       if (r.norma.libre.deficitSiO2) r.avisos.push("Falta SiO₂ aun después de toda la desilicatación (" + r.norma.libre.deficitSiO2.toFixed(3) + " %).");

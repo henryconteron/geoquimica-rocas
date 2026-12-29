@@ -47,11 +47,11 @@
     if (t === "" || /^(-|—|–|n\.?d\.?|n\/?a|nan|na|b\.?d\.?l?\.?|bdl|<\s*ld|<?\s*l\.?d\.?|nm)$/i.test(t)) return { v: NaN, vacio: true };
     var bajo = false;
     if (/^</.test(t)) { bajo = true; t = t.replace(/^<\s*/, ""); }
+    if (/^[+-]?\d{1,3}(\s\d{3})+([.,]\d+)?$/.test(t)) t = t.replace(/\s/g, ""); // un espacio solo vale entre millares
     if (miles && t.indexOf(miles) >= 0 && MILES[miles].test(t)) t = t.split(miles).join("");
     else if (comaDecimal && t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
     else if (/^-?\d+,\d+$/.test(t)) t = t.replace(",", ".");
-    t = t.replace(/\s/g, "");
-    var v = Number(t);
+    var v = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN;
     if (!isFinite(v)) return { v: NaN, texto: true };
     return bajo ? { v: NaN, bajoLimite: v } : { v: v };
   }
@@ -117,23 +117,33 @@
       if (esOxido(r.clave)) return r.unidad === "ppm" ? v / 1e4 : r.unidad === "ppb" ? v / 1e7 : v;
       return r.unidad === "pct" ? v * 1e4 : r.unidad === "ppb" ? v / 1e3 : v;
     }
-    var muestras = [], bajos = 0, bajosOx = 0;
+    var muestras = [], bajos = 0, bajosOx = 0, raras = [], negativos = [], dobles = [];
+    function lista(l) { return l.slice(0, 5).join(", ") + (l.length > 5 ? " y " + (l.length - 5) + " más" : ""); }
     tabla.slice(1).forEach(function (f, k) {
       var m = { nombre: "", grupo: "", roca: "", valores: {}, bajoLimite: {} };
-      var alguna = false;
+      var alguna = false, noLeidas = [], menos = [];
       mapa.forEach(function (r, i) {
         if (!r) return;
         var celda = f[i];
         if (r.unidad === "texto") { var s = celda === undefined ? "" : String(celda).trim(); if (r.clave === "Muestra") m.nombre = s; else if (r.clave === "Grupo") m.grupo = s; else m.roca = s; return; }
         var n = numero(celda, comaDecimal, miles);
         if (n.bajoLimite !== undefined) { m.bajoLimite[r.clave] = aInterna(n.bajoLimite, r); if (esOxido(r.clave)) bajosOx++; else bajos++; return; }
+        if (n.texto) noLeidas.push(r.clave + " «" + String(celda).trim().slice(0, 20) + "»");
         if (isNaN(n.v)) return;
+        // Una concentración no puede ser negativa. La pérdida por ignición sí: el hierro gana oxígeno al calentarse.
+        if (n.v < 0 && r.clave !== "LOI") { menos.push(r.clave + " " + String(celda).trim()); return; }
+        if (m.valores[r.clave] !== undefined && dobles.indexOf(r.clave) < 0) dobles.push(r.clave);
         m.valores[r.clave] = aInterna(n.v, r); alguna = true;
       });
-      if (!alguna) return;
+      if (!alguna && !(m.nombre && noLeidas.length + menos.length > 1)) return;
       if (!m.nombre) m.nombre = "M" + (k + 1);
+      noLeidas.forEach(function (x) { raras.push(x + " en " + m.nombre); }); menos.forEach(function (x) { negativos.push(x + " en " + m.nombre); });
+      if (!alguna) return;
       muestras.push(m);
     });
+    if (raras.length) avisos.push("No son números y no se usaron: " + lista(raras) + ".");
+    if (negativos.length) avisos.push("Una concentración no puede ser negativa y no se usó: " + lista(negativos) + ". Si tu laboratorio escribe así lo que está bajo el límite de detección, ponlo como «<0.01».");
+    if (dobles.length) avisos.push("Hay más de una columna con datos de " + dobles.join(", ") + ": se usó la última. Deja solo la que quieras.");
     if (bajos) avisos.push(bajos + " elementos bajo el límite de detección quedaron como no medidos (no se usan en cálculos ni gráficos).");
     if (bajosOx) avisos.push(bajosOx + " óxidos bajo el límite de detección: se calculan según la opción «Óxidos bajo el límite».");
     var cols = mapa.filter(function (r) { return r && r.unidad !== "texto"; }).map(function (r) { return r.clave; });
@@ -178,18 +188,26 @@
     for (var i = 0; i < l.length; i++) n = n * 26 + (l.charCodeAt(i) - 64);
     return n - 1;
   }
+  // La primera hoja visible en el orden del libro. El número del archivo es el orden en que se crearon.
+  function primeraHoja(libro, enlaces, hojas) {
+    var h = (String(libro || "").match(/<(?:\w+:)?sheet\s[^>]*>/g) || []).filter(function (x) { return !/\sstate="(?:hidden|veryHidden)"/.test(x); })[0], id = h && (h.match(/\s\w+:id="([^"]+)"/) || [])[1];
+    var e = id && (String(enlaces || "").match(/<(?:\w+:)?Relationship\s[^>]*>/g) || []).filter(function (x) { return x.indexOf(' Id="' + id + '"') >= 0; })[0], t = e && (e.match(/\sTarget="([^"]+)"/) || [])[1];
+    var ruta = t ? t.charAt(0) === "/" ? t.slice(1) : "xl/" + t : ""; return hojas.indexOf(ruta) >= 0 ? ruta : hojas[0];
+  }
   function tablaDeXlsx(buffer) {
     return leerZip(buffer).then(function (z) {
       var hojas = Object.keys(z.entradas).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); })
         .sort(function (a, b) { return parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10); });
       if (!hojas.length) throw new Error("No se encontró ninguna hoja en el .xlsx.");
-      return Promise.all([z.archivo("xl/sharedStrings.xml"), z.archivo(hojas[0])]).then(function (r) {
+      return Promise.all([z.archivo("xl/workbook.xml"), z.archivo("xl/_rels/workbook.xml.rels")]).then(function (l) {
+        return Promise.all([z.archivo("xl/sharedStrings.xml"), z.archivo(primeraHoja(l[0], l[1], hojas))]);
+      }).then(function (r) {
         var compartidas = [];
         if (r[0]) {
-          var re = /<si>([\s\S]*?)<\/si>/g, m;
+          var re = /<si(?:\/>|>([\s\S]*?)<\/si>)/g, m;
           while ((m = re.exec(r[0]))) {
-            var partes = [], rt = /<t[^>]*>([\s\S]*?)<\/t>/g, t;
-            while ((t = rt.exec(m[1]))) partes.push(textoXml(t[1]));
+            var partes = [], rt = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, t;
+            while ((t = rt.exec(m[1] || ""))) partes.push(textoXml(t[1]));
             compartidas.push(partes.join(""));
           }
         }

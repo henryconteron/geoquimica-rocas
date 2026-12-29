@@ -1,5 +1,5 @@
 /* Interfaz de la herramienta de geoquímica de rocas. */
-/* global Quimica, CIPW, Clasif, Referencias, Analisis, Lectura, Ejemplos, Graficos, Metodologia */
+/* global Marco, Quimica, CIPW, Clasif, Referencias, Analisis, Lectura, Ejemplos, Graficos, Metodologia */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -20,12 +20,13 @@
   }
 
   // ------------------------------------------------------------ persistencia
-  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(est)); } catch (e) { /* sin almacenamiento */ } }
+  function guardar() { Marco.guardarEn(CLAVE, JSON.stringify(est)); }
   function cargar() {
-    try { var g = JSON.parse(localStorage.getItem(CLAVE) || "null"); if (g && typeof g === "object") {
+    try { var g = JSON.parse(Marco.guardado(CLAVE) || "null"); if (g && typeof g === "object") {
       // La versión anterior abría con las cuatro suites y las guardaba: si siguen intactas, no son datos de la persona.
       if (g.v !== 2) { if (g.texto === Ejemplos.suites) g.texto = ""; else if (g.texto === Ejemplos.referencias) g.ej = "referencias"; g.v = 2; }
-      Object.assign(est, g);
+      // Solo entran los campos conocidos y con su tipo.
+      Object.keys(est).forEach(function (k) { if (typeof g[k] === typeof est[k] && Array.isArray(g[k]) === Array.isArray(est[k])) est[k] = g[k]; });
     } } catch (e) { /* nada */ }
   }
   // Las suites y las composiciones de referencia en una sola tabla, para ver mayores y trazas a la vez.
@@ -33,7 +34,7 @@
     var A = a.trim().split("\n").map(function (l) { return l.split("\t"); }), B = b.trim().split("\n").map(function (l) { return l.split("\t"); }), cab = A[0].concat(B[0].filter(function (c) { return A[0].indexOf(c) < 0; }));
     return [cab].concat(A.slice(1).map(function (f) { return cab.map(function (_, i) { return f[i] || ""; }); }), B.slice(1).map(function (f) { return cab.map(function (c) { var i = B[0].indexOf(c); return i < 0 ? "" : f[i]; }); })).map(function (f) { return f.join("\t"); }).join("\n");
   }
-  function ponerTexto(t, ej) { est.texto = t; est.ej = ej || ""; est.ocultos = []; $("d-texto").value = t; guardar(); calcular(); }
+  function ponerTexto(t, ej) { clearTimeout(temporizador); temporizador = null; est.texto = t; est.ej = ej || ""; est.ocultos = []; $("d-texto").value = t; guardar(); calcular(); }
 
   // ------------------------------------------------------------ cálculo
   function opciones() { return { fe: est.fe, feValor: est.feValor, mgFe: est.mg, k2o: est.k2o, trazasEnNorma: est.trazasEnNorma, acnkAp: est.acnkAp, bajoLimite: est.bajoLimite }; }
@@ -174,6 +175,7 @@
   }
   var NOMBRES_FIG = { tas: "diagrama-TAS", afm: "diagrama-AFM", k2o: "diagrama-K2O-SiO2", shand: "diagrama-Shand", harker: "diagramas-Harker", ree: "tierras-raras", multi: "multielementos" };
   function exportarFigura(id, fmt) {
+    alDia();
     var s = figuras[id]; if (!s) return;
     var cont = '<?xml version="1.0" encoding="UTF-8"?>\n' + s;
     if (fmt === "svg") { descargar(NOMBRES_FIG[id] + ".svg", cont, "image/svg+xml"); return; }
@@ -186,13 +188,16 @@
     };
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
   }
+  // Un nombre que empieza como una fórmula se guarda como texto.
+  function csvTexto(v) { v = String(v || ""); return /^[\s\x00-\x1f]*[=+@＝＋＠－-]/.test(v) ? "'" + v : v; }
   function csvCelda(v) { v = v === undefined || v === null ? "" : String(v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function exportarCSV() {
+    alDia();
     var con = resultados.filter(function (r) { return r.tieneMayores; });
     var cols = ["Muestra", "Grupo", "Nombre IUGS", "Le Bas (1989)", "Serie TAS", "Serie AFM", "Serie K2O", "Shand", "SiO2 anh", "Na2O+K2O anh", "FeO usado", "Fe2O3 usado", "Mg#", "A/CNK", "A/NK", "Fe*", "MALI", "IS", "IDif", "ICr"].concat(CIPW.ORDEN.map(function (k) { return "norma " + k; }));
     var filas = [cols.join(",")];
     con.forEach(function (r) {
-      var v = [r.nombre, r.grupo, r.nombreIUGS.nombre, r.nombreIUGS.sub || "", r.serieTAS, r.serieAFM, r.serieK, r.shand, r.tas.SiO2.toFixed(3), r.tas.alc.toFixed(3), r.fe.FeO.toFixed(3), r.fe.Fe2O3.toFixed(3),
+      var v = [csvTexto(r.nombre), csvTexto(r.grupo), r.nombreIUGS.nombre, r.nombreIUGS.sub || "", r.serieTAS, r.serieAFM, r.serieK, r.shand, r.tas.SiO2.toFixed(3), r.tas.alc.toFixed(3), r.fe.FeO.toFixed(3), r.fe.Fe2O3.toFixed(3),
         r.mg.toFixed(2), r.ACNK.toFixed(4), r.ANK.toFixed(4), r.feStar.toFixed(4), r.mali.toFixed(3), r.SI.toFixed(2), r.norma.indices.DI.toFixed(3), r.norma.indices.CI.toFixed(3)]
         .concat(CIPW.ORDEN.map(function (k) { return r.norma.pct[k] ? r.norma.pct[k].toFixed(4) : "0"; }));
       filas.push(v.map(csvCelda).join(","));
@@ -200,8 +205,9 @@
     descargar("geoquimica-resultados.csv", "\uFEFF" + filas.join("\n"), "text/csv");
   }
   function exportarNorma() {
+    alDia();
     var con = resultados.filter(function (r) { return r.tieneMayores; });
-    var filas = [["Mineral"].concat(con.map(function (r) { return r.nombre; })).map(csvCelda).join(",")];
+    var filas = [["Mineral"].concat(con.map(function (r) { return csvTexto(r.nombre); })).map(csvCelda).join(",")];
     CIPW.ORDEN.forEach(function (k) { filas.push([k + " " + CIPW.NOMBRES[k]].concat(con.map(function (r) { return (r.norma.pct[k] || 0).toFixed(4); })).map(csvCelda).join(",")); });
     filas.push(["Suma"].concat(con.map(function (r) { return r.norma.suma.toFixed(4); })).join(","));
     descargar("norma-CIPW.csv", "\uFEFF" + filas.join("\n"), "text/csv");
@@ -226,8 +232,11 @@
       p.appendChild(b);
     });
   }
-  var temporizador;
-  function alCambiarTexto() { clearTimeout(temporizador); temporizador = setTimeout(function () { if (est.texto !== $("d-texto").value) est.ej = ""; est.texto = $("d-texto").value; guardar(); calcular(); }, 350); }
+  var temporizador = null;
+  function alCambiarTexto() { clearTimeout(temporizador); temporizador = setTimeout(leerTexto, 350); }
+  function leerTexto() { clearTimeout(temporizador); temporizador = null; if (est.texto !== $("d-texto").value) est.ej = ""; est.texto = $("d-texto").value; guardar(); calcular(); }
+  // Lo último que se escribió entra antes de guardar un archivo o armar el informe.
+  function alDia() { if (temporizador) leerTexto(); }
 
   function iniciar() {
     cargar(); sincronizarControles(); calcular();
@@ -254,7 +263,7 @@
       this.value = "";
     });
     $("o-fe").addEventListener("change", function () { est.fe = this.value; if (est.fe === "fe3" && est.feValor > 1) est.feValor = 0.15; sincronizarControles(); guardar(); calcular(); });
-    $("o-fev").addEventListener("change", function () { var v = parseFloat(this.value); if (v >= 0) { est.feValor = v; guardar(); calcular(); } });
+    $("o-fev").addEventListener("change", function () { var v = parseFloat(this.value); if (!(v >= 0) || est.fe === "fe3" && v > 1) { this.value = est.feValor; nota(est.fe === "fe3" ? "La fracción de hierro férrico va de 0 a 1." : "La razón debe ser cero o más.", "error"); return; } est.feValor = v; guardar(); calcular(); });
     $("o-mg").addEventListener("change", function () { est.mg = this.value; guardar(); calcular(); });
     $("o-k2o").addEventListener("change", function () { est.k2o = this.value; guardar(); calcular(); });
     $("o-bajo").addEventListener("change", function () { est.bajoLimite = this.value; guardar(); calcular(); });
@@ -265,10 +274,10 @@
     document.querySelectorAll("[data-exp]").forEach(function (b) { b.addEventListener("click", function () { exportarFigura(b.getAttribute("data-exp"), b.getAttribute("data-fmt")); }); });
     $("x-csv").addEventListener("click", exportarCSV);
     $("x-norma").addEventListener("click", exportarNorma);
-    $("x-figs").addEventListener("click", function () { var ks = Object.keys(figuras), i = 0; (function sig() { if (i < ks.length) { exportarFigura(ks[i++], "svg"); setTimeout(sig, 400); } })(); });
+    $("x-figs").addEventListener("click", function () { alDia(); var ks = Object.keys(figuras), i = 0; (function sig() { if (i < ks.length) { exportarFigura(ks[i++], "svg"); setTimeout(sig, 400); } })(); });
     $("x-borrar").addEventListener("click", function () {
       var o = { texto: "", fe: "lemaitre-v", feValor: 0.15, mg: "fe2", k2o: "pt76", trazasEnNorma: true, acnkAp: false, bajoLimite: "mitad", reeNorm: "ci-b84", multiNorm: "pm-sm89", patrones: [] }; Object.keys(o).forEach(function (k) { est[k] = o[k]; });
-      sincronizarControles(); ponerTexto("", ""); try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } Marco.borrar(); nota("Datos borrados.");
+      sincronizarControles(); ponerTexto("", ""); Marco.guardarEn(CLAVE, null); Marco.borrar(); nota("Datos borrados.");
     });
     document.querySelectorAll(".pestanas button").forEach(function (b) {
       b.addEventListener("click", function () { abrirPanel(b.dataset.panel); });
@@ -281,16 +290,18 @@
   }
 
   // ------------------------------------------------------------ lo que usan las fichas y el informe
-  // Añade una roca al final de la tabla, en las columnas que ya tenga.
+  // Añade una roca al final de la tabla, en las columnas que ya tenga y con su signo decimal.
   function agregar(nombre, valores) {
+    alDia();
     var t = est.texto.trim() ? Lectura.tablaDeTexto(est.texto) : [["Muestra", "SiO2", "TiO2", "Al2O3", "Fe2O3T", "MnO", "MgO", "CaO", "Na2O", "K2O", "P2O5"]], cab = t[0].map(function (c) { return String(c).trim(); });
-    if (cab.indexOf("SiO2") < 0) return "Tu tabla tiene los óxidos en filas. Agrega la roca directamente en ella.";
-    var fila = cab.map(function () { return ""; }), id = cab.findIndex(function (c) { return /^(muestra|sample|nombre)/i.test(c); }); fila[id < 0 ? 0 : id] = nombre;
-    Object.keys(valores).forEach(function (k) { var i = cab.indexOf(k); if (i < 0) { cab.push(k); t.forEach(function (f) { while (f.length < cab.length) f.push(""); }); t[0][cab.length - 1] = k; i = cab.length - 1; } fila[i] = String(valores[k]); });
+    var claves = cab.map(function (c) { var r = Quimica.reconocerColumna(c); return r ? r.clave + " " + r.unidad : ""; }), coma = t.slice(1).some(function (f) { return f.some(function (c) { return /^-?\d+,\d+$/.test(c); }); });
+    if (claves.indexOf("SiO2 pct") < 0) return "Tu tabla tiene los óxidos en filas. Agrega la roca directamente en ella.";
+    var fila = cab.map(function () { return ""; }), id = claves.indexOf("Muestra texto"); fila[id < 0 ? 0 : id] = nombre;
+    Object.keys(valores).forEach(function (k) { var i = claves.indexOf(k + " pct"); if (i < 0) { cab.push(k); claves.push(k + " pct"); t.forEach(function (f) { while (f.length < cab.length) f.push(""); }); t[0][cab.length - 1] = k; i = cab.length - 1; } var v = String(valores[k]); fila[i] = coma ? v.replace(".", ",") : v; });
     ponerTexto(t.concat([fila]).map(function (f) { return f.join("\t"); }).join("\n"));
   }
   window.Rocas = {
-    estado: function () { return est; }, abrirPanel: abrirPanel, todas: function () { return resultados; }, visibles: visibles, grupos: function () { return grupos; }, avisos: function () { return avisosLectura; }, agregar: agregar, texto: function (t) { if (t !== est.texto) ponerTexto(t); }, archivo: function () { $("d-archivo").click(); },
+    estado: function () { return est; }, abrirPanel: abrirPanel, alDia: alDia, todas: function () { return resultados; }, visibles: visibles, grupos: function () { return grupos; }, avisos: function () { return avisosLectura; }, agregar: agregar, texto: function (t) { if (t !== est.texto) ponerTexto(t); }, archivo: function () { $("d-archivo").click(); },
     cambiar: function (hacer) { hacer(est); sincronizarControles(); guardar(); calcular(); }, ejemplo: function () { ponerTexto(juntar(Ejemplos.suites, Ejemplos.referencias), "todo"); }
   };
   iniciar();

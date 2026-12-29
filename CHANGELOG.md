@@ -2,6 +2,19 @@
 
 Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anterior.
 
+## Sin publicar
+
+- Las celdas que no son números, como `55*`, se avisan con su óxido y su muestra. Antes la muestra quedaba sin clasificar sin decir por qué.
+- **Una concentración negativa no se usa y se avisa**, salvo en la pérdida por ignición. Si tu laboratorio escribe `-0.01` para lo que está bajo el límite de detección, ponlo como `<0.01`.
+- **La suma del análisis no cuenta dos veces el agua y el CO₂ cuando hay pérdida por ignición.** Cambian la columna Suma y los avisos de suma y de volátiles; la norma y los nombres no.
+- **El Excel se lee por la primera hoja visible del libro.** Antes, por la que se creó primero.
+- Se avisa si hay dos columnas con datos del mismo óxido.
+- Una roca agregada con campos respeta la coma decimal de tu tabla y encuentra sus columnas aunque lleven la unidad en el encabezado.
+- Los nombres que empiezan como una fórmula se guardan como texto en el CSV.
+- La fracción de hierro férrico solo acepta de 0 a 1.
+- Una dirección dañada ya no impide abrir la página.
+- Un número escrito a medias en una ficha, como `1 2` o `0x10`, se rechaza en vez de leerse como otro.
+
 ## 2026-12-25
 
 - Inicio con cinco fichas (las rocas, el nombre, la serie, las trazas y los minerales), cada una con un dibujo que sale de los datos. Las secciones completas siguen el mismo orden y color.

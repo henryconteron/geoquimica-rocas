@@ -170,6 +170,7 @@
   // ---------------------------------------------------------------- informe
   var EJ = { suites: "cuatro suites volcánicas (Beier et al., 2008; Holm et al., 2006; Agostini et al., 2006; Marshall et al., 2009)", referencias: "N-MORB, E-MORB y OIB de Sun y McDonough (1989)", todo: "cuatro suites volcánicas (Beier et al., 2008; Holm et al., 2006; Agostini et al., 2006; Marshall et al., 2009) y las composiciones de Sun y McDonough (1989)" };
   function informe(ancho) {
+    B.alDia();
     var t = l(), m = may(), re = ree(), cif = [], sec = [], sup = [], fal = [], rev = B.avisos().slice(), bien = [], refs = [], tb, x = r(), T = 30, corta = function (a) { return a.length > T ? "<p class='nota'>Se muestran " + T + " de " + a.length + "; todas están en el CSV.</p>" : ""; };
     var uno = m.length === 1 ? m[0] : null; cif.push(["rocas", "Rocas", String(t.length), ""]);
     if (uno) cif.push(["rocas", "Sílice", f(uno.anh.SiO2, 1), "%"], ["nombre", "Nombre", uno.nombreIUGS.nombre, ""]);
