@@ -276,6 +276,39 @@ L.tablaDeXlsx(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)).the
   ok(m.muestras[5].nombre === "XL-REE" && m.muestras[5].valores.La === 20 && m.muestras[5].valores.Fe2O3T === 11, "textos compartidos, números y celdas vacías");
   ok(m.muestras[0].valores.SiO2 === L.muestrasDeTabla(L.tablaDeTexto(E.suites)).muestras[0].valores.SiO2, "mismos valores que el texto");
 }).catch(function (e) { ok(false, "lectura de xlsx: " + e.message); }).then(function () {
+
+// ------------------------------------------------------------------ TAS contra pyrolite y rocas ecuatorianas publicadas
+seccion("Campos TAS contra pyrolite en 1500 composiciones al azar");
+(function () {
+  var P = require(path.join(__dirname, "pyrolite_tas.json")).puntos, IGUAL = { Ba: "B", Bs: "B", T1: "T", T2: "T" }, n = 0, distintos = [];
+  P.forEach(function (q) {
+    var c = K.campoTAS(q[0], q[1]), suyo = IGUAL[q[2]] || q[2];
+    if (!c || suyo === "none") return;               // borde exterior del diagrama: cada fuente lo cierra donde quiere
+    n++; if (c.id !== suyo) distintos.push(q.concat(c.id));
+  });
+  // Diferencias entre compilaciones: el borde de la riolita con la traquita y la dacita, y lo que pasa de 7.8 % de álcalis junto a la fonolita.
+  var fuera = distintos.filter(function (q) { return !(q[3] === "R" && q[0] >= 69) && !(q[1] > 13.5) && !(q[3] === "S3" && q[2] === "T1") && !(q[3] === "S3" && q[2] === "T2"); });
+  ok(n > 1300 && fuera.length === 0, "mismo campo (" + n + " puntos, " + distintos.length + " en bordes que las fuentes trazan distinto, " + fuera.length + " sin explicar)");
+})();
+
+seccion("Lavas del volcán Pilavo, Ecuador (Chiaradia et al., 2011)");
+(function () {
+  var P = require(path.join(__dirname, "pilavo_2011.json")), c = P.columnas, srY = [], laYb = [], eu = [];
+  P.filas.forEach(function (f) {
+    var v = {}; c.forEach(function (k, i) { if (i && k !== "Mg#") v[k] = f[i]; });
+    var r = A.procesar({ nombre: f[0], valores: v }, { mgFe: "total" }), nombre = r.nombreIUGS.nombre || r.nombreIUGS;
+    ok(Math.round(r.mg) === Math.round(100 * f[c.indexOf("Mg#")]), f[0] + ": Mg# " + r.mg.toFixed(1) + ", publicado " + f[c.indexOf("Mg#")]);
+    ok(nombre === "Andesita basáltica" || (nombre === "Andesita" && r.tas.SiO2 < 58.5), f[0] + ": " + nombre + " con " + r.tas.SiO2.toFixed(1) + " % de SiO2");
+    ok(/^calcoalcalina( alto K)?$/.test(r.serieK), f[0] + ": potasio medio o alto (" + r.serieK + ")");
+    srY.push(v.Sr / v.Y); laYb.push(v.La / v.Yb); eu.push(R.indicesREE(r.trazas, "ci-sm89").EuEu);
+  });
+  function rango(l) { return [Math.min.apply(null, l), Math.max.apply(null, l)]; }
+  var a = rango(srY), b = rango(laYb), e = rango(eu);
+  ok(a[0] > 40 && a[1] < 80, "Sr/Y de " + a[0].toFixed(0) + " a " + a[1].toFixed(0) + ", publicado de 40 a 80");
+  ok(b[0] > 8 && b[1] < 40, "La/Yb de " + b[0].toFixed(0) + " a " + b[1].toFixed(0) + ", publicado de 10 a 40");
+  ok(e[0] > 0.85 && e[1] < 1.15, "Eu/Eu* de " + e[0].toFixed(2) + " a " + e[1].toFixed(2) + ", publicado sin anomalía negativa");
+})();
+
   console.log("\n" + (total - fallas) + " de " + total + " pruebas correctas" + (fallas ? ", " + fallas + " fallas" : ""));
   process.exit(fallas ? 1 : 0);
 });

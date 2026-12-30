@@ -21,12 +21,14 @@ El informe se arma con lo que haya, incluso un solo dato, y sale en PDF o como t
 ## Verificación
 
 ```
-node tests/pruebas.js      # 16 652 pruebas, unos segundos
+node tests/pruebas.js      # 16 700 pruebas, unos segundos
 node tests/interfaz.js     # 23 pruebas en Chrome sin ventana (necesita: npm install puppeteer)
 ```
 
 - Norma CIPW contra las 498 normas de SINCLAS (Verma et al., 2003): en las 476 coherentes, diferencia máxima 0.0034 % en peso por mineral. Contra pyrolite (479 análisis): 0.0011 %.
 - Nombres TAS: 462 de 462 iguales a SINCLAS.
+- Campos TAS contra pyrolite en composiciones al azar: solo difieren en bordes que las compilaciones trazan distinto.
+- Las 13 lavas del volcán Pilavo (Chiaradia et al., 2011): mismo Mg#, nombres, potasio, Sr/Y y Eu/Eu* que publica el artículo.
 - Reparto de Fe de Le Maitre (1976), Mg#, índice de solidificación y déficit de sílice contra SINCLAS.
 - Valores de normalización cotejados entre la tabla 1 de Sun y McDonough (1989), pyrolite y GCDkit.
 

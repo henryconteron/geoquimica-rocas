@@ -2,6 +2,10 @@
 
 Lo más reciente va primero. En negrita, lo que puede cambiar un resultado anterior.
 
+## Sin publicar
+
+- Comprobado con 13 lavas ecuatorianas publicadas (volcán Pilavo; Chiaradia et al., 2011) y con pyrolite en 20 000 composiciones al azar. El cálculo no cambia. Cómo se calcula dice en qué bordes otro programa puede dar otro nombre, y por qué la serie depende del diagrama.
+
 ## 2026-12-29
 
 - La página abre sin conexión después de la primera visita y se puede instalar en el celular o en el computador.
